@@ -39,7 +39,7 @@ The vehicle model follows **Fossen's 3-DOF equations of motion** (Cybership II p
 ## Repository Structure
 
 ```
-usv-mmms26/
+USV-Simulation-ROS/
 ├── src/                            Python simulation core
 │   ├── usv_model.py                Fossen 3-DOF dynamics (RK4, disturbances)
 │   ├── controllers.py              PID, iLQR, MPC (CasADi), MPPI
@@ -114,7 +114,7 @@ usv-mmms26/
 ### 1 — Clone the repository
 ```bash
 git clone https://github.com/NgocHaiNguyen14/USV-Simulation-ROS
-cd usv-mmms26
+cd USV-Simulation-ROS
 ```
 
 ### 2 — Install Python dependencies
