@@ -1,0 +1,73 @@
+<?xml version="1.0"?>
+<!--
+  Launch file: usv_gazebo.launch
+  Starts: Gazebo with ocean world + spawns USV model
+
+  Usage:
+    roslaunch usv_sim usv_gazebo.launch
+    roslaunch usv_sim usv_gazebo.launch gui:=false    (headless)
+    roslaunch usv_sim usv_gazebo.launch paused:=true  (start paused)
+-->
+<launch>
+
+  <!-- ============================================================ -->
+  <!-- Arguments (can be overridden on command line)               -->
+  <!-- ============================================================ -->
+  <arg name="gui"        default="true"   doc="Launch Gazebo GUI"/>
+  <arg name="paused"     default="false"  doc="Start simulation paused"/>
+  <arg name="debug"      default="false"  doc="Debug mode"/>
+  <arg name="verbose"    default="false"  doc="Verbose Gazebo output"/>
+
+  <!-- USV initial spawn position -->
+  <arg name="x"   default="0.0"/>
+  <arg name="y"   default="0.0"/>
+  <arg name="z"   default="0.12"/>
+  <arg name="yaw" default="0.0"/>
+
+  <!-- ============================================================ -->
+  <!-- Load robot description (URDF from XACRO)                    -->
+  <!-- ============================================================ -->
+  <param name="robot_description"
+    command="$(find xacro)/xacro $(find usv_sim)/urdf/usv.xacro"/>
+
+  <!-- ============================================================ -->
+  <!-- Start Gazebo with the ocean world                            -->
+  <!-- ============================================================ -->
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name" value="$(find usv_sim)/worlds/ocean.world"/>
+    <arg name="gui"        value="$(arg gui)"/>
+    <arg name="paused"     value="$(arg paused)"/>
+    <arg name="debug"      value="$(arg debug)"/>
+    <arg name="verbose"    value="$(arg verbose)"/>
+    <arg name="use_sim_time" value="true"/>
+  </include>
+
+  <!-- ============================================================ -->
+  <!-- Spawn USV robot into Gazebo                                  -->
+  <!-- ============================================================ -->
+  <node name="spawn_usv" pkg="gazebo_ros" type="spawn_model"
+        args="-urdf
+              -model usv
+              -param robot_description
+              -x $(arg x)
+              -y $(arg y)
+              -z $(arg z)
+              -Y $(arg yaw)"
+        output="screen" respawn="false"/>
+
+  <!-- ============================================================ -->
+  <!-- Robot State Publisher (publishes TF from URDF joint tree)   -->
+  <!-- ============================================================ -->
+  <node name="robot_state_publisher" pkg="robot_state_publisher"
+        type="robot_state_publisher" output="screen">
+    <param name="publish_frequency" value="20.0"/>
+  </node>
+
+  <!-- ============================================================ -->
+  <!-- RViz — visualisation                                         -->
+  <!-- ============================================================ -->
+  <node name="rviz" pkg="rviz" type="rviz" output="screen"
+        args="-d $(find usv_sim)/rviz/usv_display.rviz"
+        if="$(arg gui)"/>
+
+</launch>

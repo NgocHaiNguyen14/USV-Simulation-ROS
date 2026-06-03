@@ -1,0 +1,75 @@
+Panels:
+  - Class: rviz/Displays
+    Name: Displays
+  - Class: rviz/Views
+    Name: Views
+Visualization Manager:
+  Global Options:
+    Fixed Frame: world
+    Background Color: 25; 35; 50
+  Displays:
+    - Class: rviz/Grid
+      Name: Grid
+      Enabled: true
+      Cell Size: 5
+      Color: 70; 80; 90
+      Plane: XY
+      Plane Cell Count: 20
+
+    - Class: rviz/MarkerArray
+      Name: "Islands"
+      Enabled: true
+      Topic: /compare/islands
+
+    - Class: rviz/Marker
+      Name: "A* Waypoints"
+      Enabled: true
+      Topic: /compare/waypoints
+
+    - Class: rviz/Path
+      Name: "A* Reference Path"
+      Enabled: true
+      Topic: /compare/reference
+      Color: 200; 200; 200
+      Line Width: 0.12
+      Alpha: 0.6
+
+    - Class: rviz/Path
+      Name: "PID Trajectory"
+      Enabled: true
+      Topic: /compare/PID/path
+      Color: 230; 57; 70
+      Line Width: 0.22
+      Alpha: 1.0
+
+    - Class: rviz/Path
+      Name: "iLQR Trajectory"
+      Enabled: true
+      Topic: /compare/iLQR/path
+      Color: 69; 123; 157
+      Line Width: 0.22
+      Alpha: 1.0
+
+    - Class: rviz/Path
+      Name: "MPC Trajectory"
+      Enabled: true
+      Topic: /compare/MPC/path
+      Color: 42; 157; 143
+      Line Width: 0.22
+      Alpha: 1.0
+
+    - Class: rviz/Path
+      Name: "MPPI Trajectory"
+      Enabled: true
+      Topic: /compare/MPPI/path
+      Color: 233; 196; 106
+      Line Width: 0.28
+      Alpha: 1.0
+
+  Views:
+    Current:
+      Class: rviz/TopDownOrtho
+      Scale: 12
+      Target Frame: world
+      X: 2
+      Y: 2

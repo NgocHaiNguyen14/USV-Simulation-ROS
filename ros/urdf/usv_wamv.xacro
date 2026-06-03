@@ -1,0 +1,401 @@
+<?xml version="1.0"?>
+<!--
+  WAM-V Style Twin-Hull USV Model
+  Based on the Wave Adaptive Modular Vessel (WAM-V) used in marine robotics.
+
+  Structure:
+    - Two pontoon hulls (port/starboard)  — grey cylinders
+    - Cross-beam connecting frame         — dark boxes
+    - Sensor mast / antenna pole          — white cylinder
+    - Navigation light                    — coloured sphere
+    - GPS/IMU sensor box                  — grey box on mast
+-->
+<robot name="usv_wamv" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Hull geometry parameters -->
+  <xacro:property name="pontoon_length"  value="1.35"/>
+  <xacro:property name="pontoon_radius"  value="0.085"/>
+  <xacro:property name="pontoon_sep"     value="0.85"/>   <!-- distance between hulls -->
+  <xacro:property name="frame_height"    value="0.22"/>   <!-- above waterline -->
+  <xacro:property name="total_mass"      value="23.8"/>
+
+  <!-- Materials -->
+  <material name="hull_grey">
+    <color rgba="0.28 0.30 0.35 1.0"/>
+  </material>
+  <material name="frame_dark">
+    <color rgba="0.18 0.18 0.20 1.0"/>
+  </material>
+  <material name="white">
+    <color rgba="0.95 0.95 0.95 1.0"/>
+  </material>
+  <material name="sensor_grey">
+    <color rgba="0.60 0.62 0.65 1.0"/>
+  </material>
+  <material name="nav_red">
+    <color rgba="0.90 0.10 0.10 1.0"/>
+  </material>
+  <material name="nav_green">
+    <color rgba="0.10 0.85 0.10 1.0"/>
+  </material>
+  <material name="yellow">
+    <color rgba="0.95 0.82 0.05 1.0"/>
+  </material>
+
+  <!-- ============================================================
+       BASE LINK — uses the real WAM-V hull mesh from VRX
+  ============================================================ -->
+  <link name="base_link">
+    <inertial>
+      <mass value="${total_mass}"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="1.2"  iyy="4.5"  izz="4.8"
+               ixy="0.0"  ixz="0.0"  iyz="0.0"/>
+    </inertial>
+    <!-- Real WAM-V hull mesh from VRX wamv_description package -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh>
+          <uri>package://wamv_description/models/WAM-V-Base/mesh/WAM-V-Base.dae</uri>
+          <scale>0.9 0.9 0.9</scale>
+        </mesh>
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${pontoon_length} ${pontoon_sep + pontoon_radius*2} 0.25"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- ============================================================
+       PORT HULL (left, +y side)
+  ============================================================ -->
+  <joint name="port_hull_joint" type="fixed">
+    <parent link="base_link"/>
+    <child  link="port_hull"/>
+    <origin xyz="0 ${pontoon_sep/2} ${-frame_height}" rpy="0 ${pi/2} 0"/>
+  </joint>
+
+  <link name="port_hull">
+    <inertial>
+      <mass value="7.0"/>
+      <origin xyz="0 0 0"/>
+      <inertia ixx="0.08" iyy="1.20" izz="1.20"
+               ixy="0"    ixz="0"    iyz="0"/>
+    </inertial>
+    <!-- Main pontoon body -->
+    <visual name="pontoon">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="${pontoon_radius}" length="${pontoon_length}"/>
+      </geometry>
+      <material name="hull_grey"/>
+    </visual>
+    <!-- Bow cap (forward hemisphere) -->
+    <visual name="bow">
+      <origin xyz="${pontoon_length/2 - 0.03} 0 0" rpy="0 ${pi/2} 0"/>
+      <geometry>
+        <sphere radius="${pontoon_radius}"/>
+      </geometry>
+      <material name="hull_grey"/>
+    </visual>
+    <!-- Stern cap -->
+    <visual name="stern">
+      <origin xyz="${-(pontoon_length/2 - 0.03)} 0 0" rpy="0 ${pi/2} 0"/>
+      <geometry>
+        <sphere radius="${pontoon_radius * 0.9}"/>
+      </geometry>
+      <material name="frame_dark"/>
+    </visual>
+    <!-- Waterline stripe — yellow band -->
+    <visual name="stripe">
+      <origin xyz="0 0 ${pontoon_radius * 0.4}" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="${pontoon_radius + 0.002}" length="0.08"/>
+      </geometry>
+      <material name="yellow"/>
+    </visual>
+    <collision>
+      <geometry>
+        <cylinder radius="${pontoon_radius}" length="${pontoon_length}"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- ============================================================
+       STARBOARD HULL (right, -y side)
+  ============================================================ -->
+  <joint name="stbd_hull_joint" type="fixed">
+    <parent link="base_link"/>
+    <child  link="stbd_hull"/>
+    <origin xyz="0 ${-pontoon_sep/2} ${-frame_height}" rpy="0 ${pi/2} 0"/>
+  </joint>
+
+  <link name="stbd_hull">
+    <inertial>
+      <mass value="7.0"/>
+      <origin xyz="0 0 0"/>
+      <inertia ixx="0.08" iyy="1.20" izz="1.20"
+               ixy="0"    ixz="0"    iyz="0"/>
+    </inertial>
+    <visual name="pontoon">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="${pontoon_radius}" length="${pontoon_length}"/>
+      </geometry>
+      <material name="hull_grey"/>
+    </visual>
+    <visual name="bow">
+      <origin xyz="${pontoon_length/2 - 0.03} 0 0" rpy="0 ${pi/2} 0"/>
+      <geometry><sphere radius="${pontoon_radius}"/></geometry>
+      <material name="hull_grey"/>
+    </visual>
+    <visual name="stern">
+      <origin xyz="${-(pontoon_length/2 - 0.03)} 0 0" rpy="0 ${pi/2} 0"/>
+      <geometry><sphere radius="${pontoon_radius * 0.9}"/></geometry>
+      <material name="frame_dark"/>
+    </visual>
+    <visual name="stripe">
+      <origin xyz="0 0 ${pontoon_radius * 0.4}" rpy="0 0 0"/>
+      <geometry><cylinder radius="${pontoon_radius + 0.002}" length="0.08"/></geometry>
+      <material name="yellow"/>
+    </visual>
+    <collision>
+      <geometry>
+        <cylinder radius="${pontoon_radius}" length="${pontoon_length}"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- ============================================================
+       FRONT CROSS-BEAM (forward, connecting the two hulls)
+  ============================================================ -->
+  <joint name="front_beam_joint" type="fixed">
+    <parent link="base_link"/>
+    <child  link="front_beam"/>
+    <origin xyz="${pontoon_length * 0.32} 0 ${-frame_height * 0.3}" rpy="0 0 ${pi/2}"/>
+  </joint>
+  <link name="front_beam">
+    <visual name="v">
+      <geometry><cylinder radius="0.025" length="${pontoon_sep + pontoon_radius * 2}"/></geometry>
+      <material name="frame_dark"/>
+    </visual>
+    <collision>
+      <geometry><cylinder radius="0.025" length="${pontoon_sep + pontoon_radius * 2}"/></geometry>
+    </collision>
+  </link>
+
+  <!-- ============================================================
+       REAR CROSS-BEAM
+  ============================================================ -->
+  <joint name="rear_beam_joint" type="fixed">
+    <parent link="base_link"/>
+    <child  link="rear_beam"/>
+    <origin xyz="${-pontoon_length * 0.32} 0 ${-frame_height * 0.3}" rpy="0 0 ${pi/2}"/>
+  </joint>
+  <link name="rear_beam">
+    <visual name="v">
+      <geometry><cylinder radius="0.025" length="${pontoon_sep + pontoon_radius * 2}"/></geometry>
+      <material name="frame_dark"/>
+    </visual>
+    <collision>
+      <geometry><cylinder radius="0.025" length="${pontoon_sep + pontoon_radius * 2}"/></geometry>
+    </collision>
+  </link>
+
+  <!-- ============================================================
+       FORWARD DIAGONAL BRACES (4 struts from hulls to centre mast)
+  ============================================================ -->
+  <xacro:macro name="brace" params="name px py pz rx ry rz len">
+    <joint name="${name}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child  link="${name}"/>
+      <origin xyz="${px} ${py} ${pz}" rpy="${rx} ${ry} ${rz}"/>
+    </joint>
+    <link name="${name}">
+      <visual name="v">
+        <geometry><cylinder radius="0.018" length="${len}"/></geometry>
+        <material name="frame_dark"/>
+      </visual>
+    </link>
+  </xacro:macro>
+
+  <xacro:brace name="brace_fl" px=" 0.38"  py=" 0.36"  pz="0.05"
+               rx=" 0.35" ry="0.0" rz="0.0" len="0.48"/>
+  <xacro:brace name="brace_fr" px=" 0.38"  py="-0.36"  pz="0.05"
+               rx="-0.35" ry="0.0" rz="0.0" len="0.48"/>
+  <xacro:brace name="brace_rl" px="-0.38"  py=" 0.36"  pz="0.05"
+               rx=" 0.30" ry="0.0" rz="0.0" len="0.45"/>
+  <xacro:brace name="brace_rr" px="-0.38"  py="-0.36"  pz="0.05"
+               rx="-0.30" ry="0.0" rz="0.0" len="0.45"/>
+
+  <!-- ============================================================
+       SENSOR PLATFORM (centre deck box)
+  ============================================================ -->
+  <joint name="deck_joint" type="fixed">
+    <parent link="base_link"/>
+    <child  link="sensor_deck"/>
+    <origin xyz="0.05 0 0.08" rpy="0 0 0"/>
+  </joint>
+  <link name="sensor_deck">
+    <visual name="v">
+      <geometry><box size="0.45 0.30 0.06"/></geometry>
+      <material name="sensor_grey"/>
+    </visual>
+    <collision>
+      <geometry><box size="0.45 0.30 0.06"/></geometry>
+    </collision>
+  </link>
+
+  <!-- ============================================================
+       SENSOR MAST (vertical pole)
+  ============================================================ -->
+  <joint name="mast_joint" type="fixed">
+    <parent link="sensor_deck"/>
+    <child  link="sensor_mast"/>
+    <origin xyz="0.0 0.0 0.42" rpy="0 0 0"/>
+  </joint>
+  <link name="sensor_mast">
+    <visual name="pole">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.018" length="0.85"/></geometry>
+      <material name="white"/>
+    </visual>
+    <!-- GPS antenna box at top -->
+    <visual name="gps_box">
+      <origin xyz="0 0 0.45" rpy="0 0 0"/>
+      <geometry><box size="0.08 0.08 0.05"/></geometry>
+      <material name="sensor_grey"/>
+    </visual>
+    <!-- IMU housing -->
+    <visual name="imu_box">
+      <origin xyz="0 0 0.28" rpy="0 0 0"/>
+      <geometry><box size="0.06 0.06 0.04"/></geometry>
+      <material name="sensor_grey"/>
+    </visual>
+    <!-- Antenna rod on top -->
+    <visual name="antenna">
+      <origin xyz="0 0 0.58" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.006" length="0.28"/></geometry>
+      <material name="white"/>
+    </visual>
+  </link>
+
+  <!-- ============================================================
+       NAVIGATION LIGHTS (red = port/left, green = starboard/right)
+  ============================================================ -->
+  <joint name="nav_light_port_joint" type="fixed">
+    <parent link="base_link"/>
+    <child  link="nav_light_port"/>
+    <origin xyz="0.58 ${pontoon_sep/2} 0.05" rpy="0 0 0"/>
+  </joint>
+  <link name="nav_light_port">
+    <visual name="v">
+      <geometry><sphere radius="0.03"/></geometry>
+      <material name="nav_red"/>
+    </visual>
+  </link>
+
+  <joint name="nav_light_stbd_joint" type="fixed">
+    <parent link="base_link"/>
+    <child  link="nav_light_stbd"/>
+    <origin xyz="0.58 ${-pontoon_sep/2} 0.05" rpy="0 0 0"/>
+  </joint>
+  <link name="nav_light_stbd">
+    <visual name="v">
+      <geometry><sphere radius="0.03"/></geometry>
+      <material name="nav_green"/>
+    </visual>
+  </link>
+
+  <!-- ============================================================
+       PORT THRUSTER
+  ============================================================ -->
+  <joint name="port_thruster_joint" type="fixed">
+    <parent link="port_hull"/>
+    <child  link="port_thruster"/>
+    <origin xyz="${-pontoon_length/2 + 0.05} 0 0" rpy="0 0 0"/>
+  </joint>
+  <link name="port_thruster">
+    <visual name="engine">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh>
+          <uri>package://wamv_description/models/engine/mesh/engine.dae</uri>
+          <scale>0.9 0.9 0.9</scale>
+        </mesh>
+      </geometry>
+    </visual>
+    <visual name="prop">
+      <origin xyz="0 0 -0.12" rpy="0 0 0"/>
+      <geometry>
+        <mesh>
+          <uri>package://wamv_description/models/propeller/mesh/propeller.dae</uri>
+          <scale>0.9 0.9 0.9</scale>
+        </mesh>
+      </geometry>
+    </visual>
+  </link>
+
+  <!-- ============================================================
+       STARBOARD THRUSTER
+  ============================================================ -->
+  <joint name="stbd_thruster_joint" type="fixed">
+    <parent link="stbd_hull"/>
+    <child  link="stbd_thruster"/>
+    <origin xyz="${-pontoon_length/2 + 0.05} 0 0" rpy="0 0 0"/>
+  </joint>
+  <link name="stbd_thruster">
+    <visual name="engine">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh>
+          <uri>package://wamv_description/models/engine/mesh/engine.dae</uri>
+          <scale>0.9 0.9 0.9</scale>
+        </mesh>
+      </geometry>
+    </visual>
+    <visual name="prop">
+      <origin xyz="0 0 -0.12" rpy="0 0 0"/>
+      <geometry>
+        <mesh>
+          <uri>package://wamv_description/models/propeller/mesh/propeller.dae</uri>
+          <scale>0.9 0.9 0.9</scale>
+        </mesh>
+      </geometry>
+    </visual>
+  </link>
+
+  <!-- ============================================================
+       GAZEBO — publish /usv/odom ground-truth pose
+  ============================================================ -->
+  <gazebo>
+    <plugin name="gazebo_ros_p3d" filename="libgazebo_ros_p3d.so">
+      <robotNamespace>/usv</robotNamespace>
+      <bodyName>base_link</bodyName>
+      <topicName>odom</topicName>
+      <frameName>world</frameName>
+      <updateRate>20.0</updateRate>
+      <gaussianNoise>0.001</gaussianNoise>
+    </plugin>
+  </gazebo>
+
+
+  <!-- Hull material colours in Gazebo -->
+  <gazebo reference="port_hull">
+    <material>Gazebo/DarkGrey</material>
+  </gazebo>
+  <gazebo reference="stbd_hull">
+    <material>Gazebo/DarkGrey</material>
+  </gazebo>
+  <gazebo reference="sensor_mast">
+    <material>Gazebo/White</material>
+  </gazebo>
+  <gazebo reference="sensor_deck">
+    <material>Gazebo/Grey</material>
+  </gazebo>
+
+</robot>

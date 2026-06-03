@@ -1,0 +1,372 @@
+<?xml version="1.0"?>
+<!--
+  Triangle Mission World
+  3 islands at triangle vertices, goal at midpoint of Island B and C.
+  Start: (-28,-28)   Goal: (12, 5)
+-->
+<sdf version="1.6">
+  <world name="ocean_world">
+
+    <physics name="default_physics" default="0" type="ode">
+      <max_step_size>0.002</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+      <real_time_update_rate>500</real_time_update_rate>
+      <gravity>0 0 -9.81</gravity>
+    </physics>
+
+    <plugin name="gazebo_ros_api_plugin"   filename="libgazebo_ros_api_plugin.so"/>
+    <plugin name="gazebo_ros_paths_plugin" filename="libgazebo_ros_paths_plugin.so"/>
+
+    <scene>
+      <sky>
+        <time>11</time><sunrise>6</sunrise><sunset>20</sunset>
+        <clouds><speed>8</speed><direction>1.2</direction><mean_size>0.5</mean_size></clouds>
+      </sky>
+      <ambient>0.55 0.60 0.70 1.0</ambient>
+      <background>0.18 0.42 0.72 1.0</background>
+      <shadows>true</shadows>
+      <grid>false</grid>
+      <origin_visual>false</origin_visual>
+    </scene>
+
+    <light name="sun" type="directional">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 100 0 0 0</pose>
+      <diffuse>1.0 0.96 0.85 1</diffuse>
+      <specular>0.4 0.4 0.4 1</specular>
+      <direction>-0.35 0.12 -0.88</direction>
+    </light>
+
+    <!-- VRX Gerstner wave ocean -->
+    <model name="ocean_waves">
+      <static>true</static>
+      <plugin name="wavefield_plugin" filename="libWavefieldModelPlugin.so">
+        <static>false</static>
+        <update_rate>30</update_rate>
+        <size>1000 1000</size>
+        <cell_count>50 50</cell_count>
+        <wave>
+          <model>PMS</model>
+          <period>4.0</period><number>3</number><scale>5.0</scale>
+          <gain>0.5</gain><direction>1.0 0.0</direction><angle>0.4</angle>
+          <tau>2.0</tau><amplitude>0.0</amplitude><steepness>0.0</steepness>
+        </wave>
+      </plugin>
+      <link name="ocean_waves_link">
+        <visual name="ocean_waves_visual">
+          <plugin name="ocean_waves_visual_plugin" filename="libWavefieldVisualPlugin.so">
+            <enableRtt>true</enableRtt><rttNoise>0.1</rttNoise>
+            <refractOpacity>0.2</refractOpacity><reflectOpacity>0.2</reflectOpacity>
+            <wave>
+              <model>PMS</model><period>5.0</period><number>3</number>
+              <scale>3.5</scale><gain>0.35</gain><direction>1.0 0.0</direction>
+              <angle>0.4</angle><tau>2.0</tau><amplitude>0.0</amplitude>
+              <steepness>0.0</steepness>
+            </wave>
+          </plugin>
+          <geometry>
+            <mesh><scale>1.5 1.5 1</scale>
+              <uri>model://ocean_waves/meshes/mesh.dae</uri></mesh>
+          </geometry>
+          <material>
+            <script>
+              <uri>model://ocean_waves/materials/scripts/waves.material</uri>
+              <name>WaveSim/GerstnerWaves</name>
+            </script>
+          </material>
+          <laser_retro>-1</laser_retro>
+        </visual>
+        <visual name="ocean_waves_below_visual">
+          <pose>0 0 -0.05 0 0 0</pose>
+          <geometry>
+            <mesh><scale>1.5 1.5 1</scale>
+              <uri>model://ocean_waves/meshes/mesh_below.dae</uri></mesh>
+          </geometry>
+          <material>
+            <script>
+              <uri>model://ocean_waves/materials/scripts/waves.material</uri>
+              <name>WaveSim/GerstnerWaves</name>
+            </script>
+          </material>
+          <laser_retro>-1</laser_retro>
+        </visual>
+        <collision name="ocean_col">
+          <geometry><plane><normal>0 0 1</normal><size>1000 1000</size></plane></geometry>
+          <surface><friction><ode><mu>0.0</mu><mu2>0.0</mu2></ode></friction></surface>
+        </collision>
+      </link>
+    </model>
+
+    <!-- START marker (-28,-28) GREEN -->
+    <model name="marker_start">
+      <static>true</static><pose>-28 -28 0.5 0 0 0</pose>
+      <link name="l">
+        <visual name="pole">
+          <geometry><cylinder><radius>0.14</radius><length>4.0</length></cylinder></geometry>
+          <material><ambient>0.0 0.9 0.2 1</ambient><diffuse>0.0 1.0 0.2 1</diffuse></material>
+        </visual>
+        <visual name="ball"><pose>0 0 2.2 0 0 0</pose>
+          <geometry><sphere><radius>0.6</radius></sphere></geometry>
+          <material><ambient>0.0 0.9 0.2 1</ambient><diffuse>0.0 1.0 0.2 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- GOAL marker (12, 5) RED — midpoint between Island B and Island C -->
+    <model name="marker_goal">
+      <static>true</static><pose>12 5 0.5 0 0 0</pose>
+      <link name="l">
+        <visual name="pole">
+          <geometry><cylinder><radius>0.14</radius><length>4.0</length></cylinder></geometry>
+          <material><ambient>0.9 0.05 0.05 1</ambient><diffuse>1.0 0.05 0.05 1</diffuse></material>
+        </visual>
+        <visual name="ball"><pose>0 0 2.2 0 0 0</pose>
+          <geometry><sphere><radius>0.6</radius></sphere></geometry>
+          <material><ambient>0.9 0.05 0.05 1</ambient><diffuse>1.0 0.05 0.05 1</diffuse></material>
+        </visual>
+        <!-- Crosshair ring to mark midpoint visually -->
+        <visual name="ring"><pose>0 0 0.1 0 0 0</pose>
+          <geometry><cylinder><radius>1.2</radius><length>0.08</length></cylinder></geometry>
+          <material><ambient>1.0 0.3 0.3 0.6</ambient><diffuse>1.0 0.3 0.3 0.6</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Dashed line between Island B and C — visual midpoint indicator -->
+    <model name="midpoint_line_b">
+      <static>true</static><pose>17 -4.5 0.12 0 0 -1.17</pose>
+      <link name="l"><visual name="v">
+        <geometry><cylinder><radius>0.08</radius><length>10.5</length></cylinder></geometry>
+        <material><ambient>1 0.6 0.2 0.5</ambient><diffuse>1 0.6 0.2 0.5</diffuse></material>
+      </visual></link>
+    </model>
+    <model name="midpoint_line_c">
+      <static>true</static><pose>7 14.5 0.12 0 0 -1.17</pose>
+      <link name="l"><visual name="v">
+        <geometry><cylinder><radius>0.08</radius><length>10.5</length></cylinder></geometry>
+        <material><ambient>1 0.6 0.2 0.5</ambient><diffuse>1 0.6 0.2 0.5</diffuse></material>
+      </visual></link>
+    </model>
+
+    <!-- ================================================================
+         ISLAND A — South-West vertex  (-18, -18)  r=6m
+    ================================================================ -->
+    <model name="island_A_SW">
+      <static>true</static>
+      <pose>-18 -18 0 0 0 0.8</pose>
+      <link name="base"><pose>0 0 -0.5 0 0 0</pose>
+        <visual name="v">
+          <geometry><cylinder><radius>7.0</radius><length>1.2</length></cylinder></geometry>
+          <material><ambient>0.82 0.73 0.44 1</ambient><diffuse>0.88 0.79 0.50 1</diffuse></material>
+        </visual>
+        <collision name="c"><geometry><cylinder><radius>7.0</radius><length>1.2</length></cylinder></geometry></collision>
+      </link>
+      <link name="hill"><pose>0.5 -0.5 1.5 0.03 0.02 0</pose>
+        <visual name="v">
+          <geometry><sphere><radius>5.0</radius></sphere></geometry>
+          <material><ambient>0.22 0.50 0.15 1</ambient><diffuse>0.28 0.56 0.18 1</diffuse></material>
+        </visual>
+        <collision name="c"><geometry><sphere><radius>5.0</radius></sphere></geometry></collision>
+      </link>
+      <link name="rock"><pose>-1.5 2.0 1.0 0.08 -0.05 1.2</pose>
+        <visual name="v"><geometry><box><size>4.0 3.2 2.5</size></box></geometry>
+          <material><ambient>0.42 0.38 0.35 1</ambient><diffuse>0.48 0.43 0.40 1</diffuse></material>
+        </visual>
+        <collision name="c"><geometry><box><size>4.0 3.2 2.5</size></box></geometry></collision>
+      </link>
+      <link name="trunk_1"><pose>2.5 1.5 4.0 0 0 0</pose>
+        <visual name="v"><geometry><cylinder><radius>0.24</radius><length>4.5</length></cylinder></geometry>
+          <material><ambient>0.40 0.24 0.10 1</ambient><diffuse>0.48 0.30 0.13 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="leaves_1"><pose>2.5 1.5 6.8 0 0 0</pose>
+        <visual name="v"><geometry><sphere><radius>1.8</radius></sphere></geometry>
+          <material><ambient>0.08 0.50 0.08 1</ambient><diffuse>0.12 0.56 0.12 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="trunk_2"><pose>-2.0 -2.0 3.5 0 0 0</pose>
+        <visual name="v"><geometry><cylinder><radius>0.20</radius><length>3.8</length></cylinder></geometry>
+          <material><ambient>0.40 0.24 0.10 1</ambient><diffuse>0.48 0.30 0.13 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="leaves_2"><pose>-2.0 -2.0 5.8 0 0 0</pose>
+        <visual name="v"><geometry><sphere><radius>1.5</radius></sphere></geometry>
+          <material><ambient>0.08 0.48 0.08 1</ambient><diffuse>0.12 0.54 0.12 1</diffuse></material>
+        </visual>
+      </link>
+      <!-- Label sign -->
+      <link name="sign_pole"><pose>3.5 0 3.5 0 0 0</pose>
+        <visual name="v"><geometry><cylinder><radius>0.06</radius><length>3.5</length></cylinder></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient></material>
+        </visual>
+      </link>
+      <link name="sign_A"><pose>3.5 0 5.5 0 0 0</pose>
+        <visual name="v"><geometry><box><size>1.2 0.1 0.7</size></box></geometry>
+          <material><ambient>1.0 0.85 0.0 1</ambient><diffuse>1.0 0.85 0.0 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ================================================================
+         ISLAND B — South-East vertex  (22, -14)  r=6m
+    ================================================================ -->
+    <model name="island_B_SE">
+      <static>true</static>
+      <pose>22 -14 0 0 0 1.4</pose>
+      <link name="base"><pose>0 0 -0.5 0 0 0</pose>
+        <visual name="v">
+          <geometry><cylinder><radius>7.0</radius><length>1.2</length></cylinder></geometry>
+          <material><ambient>0.82 0.73 0.44 1</ambient><diffuse>0.88 0.79 0.50 1</diffuse></material>
+        </visual>
+        <collision name="c"><geometry><cylinder><radius>7.0</radius><length>1.2</length></cylinder></geometry></collision>
+      </link>
+      <link name="hill"><pose>-0.5 0.5 1.8 0.03 -0.03 0</pose>
+        <visual name="v">
+          <geometry><sphere><radius>4.8</radius></sphere></geometry>
+          <material><ambient>0.22 0.50 0.15 1</ambient><diffuse>0.28 0.56 0.18 1</diffuse></material>
+        </visual>
+        <collision name="c"><geometry><sphere><radius>4.8</radius></sphere></geometry></collision>
+      </link>
+      <link name="cliff"><pose>2.0 -1.5 0.9 0.05 -0.07 0.6</pose>
+        <visual name="v">
+          <geometry><box><size>4.5 3.5 2.8</size></box></geometry>
+          <material><ambient>0.42 0.38 0.35 1</ambient><diffuse>0.48 0.43 0.40 1</diffuse></material>
+        </visual>
+        <collision name="c"><geometry><box><size>4.5 3.5 2.8</size></box></geometry></collision>
+      </link>
+      <link name="trunk_1"><pose>-2.0 2.5 4.0 0 0 0</pose>
+        <visual name="v"><geometry><cylinder><radius>0.22</radius><length>4.5</length></cylinder></geometry>
+          <material><ambient>0.40 0.24 0.10 1</ambient><diffuse>0.48 0.30 0.13 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="leaves_1"><pose>-2.0 2.5 6.8 0 0 0</pose>
+        <visual name="v"><geometry><sphere><radius>1.8</radius></sphere></geometry>
+          <material><ambient>0.08 0.50 0.08 1</ambient><diffuse>0.12 0.56 0.12 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="trunk_2"><pose>1.5 1.0 3.5 0 0 0</pose>
+        <visual name="v"><geometry><cylinder><radius>0.18</radius><length>3.8</length></cylinder></geometry>
+          <material><ambient>0.40 0.24 0.10 1</ambient><diffuse>0.48 0.30 0.13 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="leaves_2"><pose>1.5 1.0 5.8 0 0 0</pose>
+        <visual name="v"><geometry><sphere><radius>1.5</radius></sphere></geometry>
+          <material><ambient>0.10 0.48 0.10 1</ambient><diffuse>0.14 0.54 0.14 1</diffuse></material>
+        </visual>
+      </link>
+      <!-- Label sign -->
+      <link name="sign_pole"><pose>-3.5 0 3.5 0 0 0</pose>
+        <visual name="v"><geometry><cylinder><radius>0.06</radius><length>3.5</length></cylinder></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient></material>
+        </visual>
+      </link>
+      <link name="sign_B"><pose>-3.5 0 5.5 0 0 0</pose>
+        <visual name="v"><geometry><box><size>1.2 0.1 0.7</size></box></geometry>
+          <material><ambient>1.0 0.85 0.0 1</ambient><diffuse>1.0 0.85 0.0 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ================================================================
+         ISLAND C — North vertex  (2, 24)  r=6m
+    ================================================================ -->
+    <model name="island_C_N">
+      <static>true</static>
+      <pose>2 24 0 0 0 0.4</pose>
+      <link name="base"><pose>0 0 -0.5 0 0 0</pose>
+        <visual name="v">
+          <geometry><cylinder><radius>7.0</radius><length>1.2</length></cylinder></geometry>
+          <material><ambient>0.82 0.73 0.44 1</ambient><diffuse>0.88 0.79 0.50 1</diffuse></material>
+        </visual>
+        <collision name="c"><geometry><cylinder><radius>7.0</radius><length>1.2</length></cylinder></geometry></collision>
+      </link>
+      <link name="hill"><pose>0.8 -0.8 2.0 0.02 0.03 0</pose>
+        <visual name="v">
+          <geometry><sphere><radius>5.2</radius></sphere></geometry>
+          <material><ambient>0.22 0.52 0.15 1</ambient><diffuse>0.28 0.58 0.18 1</diffuse></material>
+        </visual>
+        <collision name="c"><geometry><sphere><radius>5.2</radius></sphere></geometry></collision>
+      </link>
+      <link name="rock"><pose>-2.5 3.0 1.2 0.06 -0.05 1.5</pose>
+        <visual name="v">
+          <geometry><box><size>5.0 4.0 3.0</size></box></geometry>
+          <material><ambient>0.42 0.38 0.35 1</ambient><diffuse>0.48 0.43 0.40 1</diffuse></material>
+        </visual>
+        <collision name="c"><geometry><box><size>5.0 4.0 3.0</size></box></geometry></collision>
+      </link>
+      <link name="trunk_1"><pose>3.0 2.0 5.0 0 0 0</pose>
+        <visual name="v"><geometry><cylinder><radius>0.28</radius><length>5.5</length></cylinder></geometry>
+          <material><ambient>0.40 0.24 0.10 1</ambient><diffuse>0.48 0.30 0.13 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="leaves_1"><pose>3.0 2.0 8.2 0 0 0</pose>
+        <visual name="v"><geometry><sphere><radius>2.0</radius></sphere></geometry>
+          <material><ambient>0.08 0.52 0.08 1</ambient><diffuse>0.12 0.58 0.12 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="trunk_2"><pose>-2.5 -2.0 4.5 0 0 0</pose>
+        <visual name="v"><geometry><cylinder><radius>0.22</radius><length>5.0</length></cylinder></geometry>
+          <material><ambient>0.40 0.24 0.10 1</ambient><diffuse>0.48 0.30 0.13 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="leaves_2"><pose>-2.5 -2.0 7.3 0 0 0</pose>
+        <visual name="v"><geometry><sphere><radius>1.7</radius></sphere></geometry>
+          <material><ambient>0.08 0.48 0.08 1</ambient><diffuse>0.12 0.54 0.12 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="trunk_3"><pose>0.5 -4.0 4.0 0 0 0</pose>
+        <visual name="v"><geometry><cylinder><radius>0.18</radius><length>4.0</length></cylinder></geometry>
+          <material><ambient>0.40 0.24 0.10 1</ambient><diffuse>0.48 0.30 0.13 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="leaves_3"><pose>0.5 -4.0 6.5 0 0 0</pose>
+        <visual name="v"><geometry><sphere><radius>1.5</radius></sphere></geometry>
+          <material><ambient>0.10 0.50 0.10 1</ambient><diffuse>0.14 0.56 0.14 1</diffuse></material>
+        </visual>
+      </link>
+      <!-- Label sign -->
+      <link name="sign_pole"><pose>0 4.0 3.5 0 0 0</pose>
+        <visual name="v"><geometry><cylinder><radius>0.06</radius><length>3.5</length></cylinder></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient></material>
+        </visual>
+      </link>
+      <link name="sign_C"><pose>0 4.0 5.5 0 0 0</pose>
+        <visual name="v"><geometry><box><size>1.2 0.1 0.7</size></box></geometry>
+          <material><ambient>1.0 0.85 0.0 1</ambient><diffuse>1.0 0.85 0.0 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Dynamic ships (positions managed by obstacle_manager.py) -->
+    <model name="ship_1">
+      <static>false</static><pose>-10 8 0.15 0 0 0.8</pose>
+      <link name="hull">
+        <inertial><mass>50.0</mass>
+          <inertia><ixx>5</ixx><iyy>20</iyy><izz>20</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+        </inertial>
+        <visual name="hull_v"><geometry><box><size>2.0 0.7 0.4</size></box></geometry>
+          <material><ambient>0.7 0.2 0.1 1</ambient><diffuse>0.85 0.25 0.12 1</diffuse></material></visual>
+        <visual name="cabin_v"><pose>-0.3 0 0.35 0 0 0</pose>
+          <geometry><box><size>0.7 0.5 0.35</size></box></geometry>
+          <material><ambient>0.85 0.85 0.80 1</ambient></material></visual>
+        <collision name="c"><geometry><box><size>2.0 0.7 0.4</size></box></geometry></collision>
+      </link>
+    </model>
+
+    <model name="ship_2">
+      <static>false</static><pose>10 -5 0.15 0 0 2.5</pose>
+      <link name="hull">
+        <inertial><mass>50.0</mass>
+          <inertia><ixx>5</ixx><iyy>20</iyy><izz>20</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+        </inertial>
+        <visual name="hull_v"><geometry><box><size>1.8 0.65 0.38</size></box></geometry>
+          <material><ambient>0.1 0.3 0.7 1</ambient><diffuse>0.12 0.35 0.85 1</diffuse></material></visual>
+        <visual name="cabin_v"><pose>-0.25 0 0.32 0 0 0</pose>
+          <geometry><box><size>0.6 0.45 0.32</size></box></geometry>
+          <material><ambient>0.85 0.85 0.80 1</ambient></material></visual>
+        <collision name="c"><geometry><box><size>1.8 0.65 0.38</size></box></geometry></collision>
+      </link>
+    </model>
+
+  </world>
+</sdf>

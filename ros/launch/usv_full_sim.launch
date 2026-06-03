@@ -1,0 +1,118 @@
+<?xml version="1.0"?>
+<!--
+  Full USV simulation launch file.
+  Starts: Gazebo ocean world + USV model + controller + trajectory + RViz
+
+  Usage:
+    roslaunch usv_sim usv_full_sim.launch
+    roslaunch usv_sim usv_full_sim.launch algorithm:=pid
+    roslaunch usv_sim usv_full_sim.launch algorithm:=mpc trajectory:=circle
+    roslaunch usv_sim usv_full_sim.launch gui:=false   (headless, faster)
+
+  Available algorithms:  pid | lqr | mpc | mppi
+  Available trajectories: lemniscate | circle | straight | waypoints
+-->
+<launch>
+
+  <!-- ============================================================ -->
+  <!-- Top-level arguments                                           -->
+  <!-- ============================================================ -->
+  <arg name="algorithm"   default="mppi"        doc="Control algorithm: pid|lqr|mpc|mppi"/>
+  <arg name="trajectory"  default="lemniscate"  doc="Reference trajectory shape"/>
+  <arg name="speed"       default="0.5"         doc="Reference speed (m/s)"/>
+  <arg name="dt"          default="0.05"         doc="Simulation timestep (s)"/>
+  <arg name="gui"         default="true"         doc="Show Gazebo and RViz GUI"/>
+  <arg name="paused"      default="false"        doc="Start Gazebo paused"/>
+  <arg name="rviz"        default="true"         doc="Launch RViz"/>
+
+  <!-- ============================================================ -->
+  <!-- 1. URDF robot description  (real WAM-V mesh from VRX)        -->
+  <!-- ============================================================ -->
+  <param name="robot_description"
+    command="$(find xacro)/xacro $(find usv_sim)/urdf/usv_wamv.xacro"/>
+
+  <!-- Gazebo model path: wave_gazebo ocean_waves model + WAM-V meshes -->
+  <env name="GAZEBO_MODEL_PATH"
+       value="$(find wave_gazebo)/world_models:$(find wamv_description)/models:$(find usv_sim)/models:$(optenv GAZEBO_MODEL_PATH)"/>
+  <env name="GAZEBO_RESOURCE_PATH"
+       value="$(find wave_gazebo):$(find usv_sim):$(optenv GAZEBO_RESOURCE_PATH)"/>
+  <!-- Make VRX wave plugins discoverable -->
+  <env name="GAZEBO_PLUGIN_PATH"
+       value="$(find wave_gazebo_plugins)/../../../devel/lib:$(optenv GAZEBO_PLUGIN_PATH)"/>
+
+  <!-- ============================================================ -->
+  <!-- 2. Gazebo — ocean world                                       -->
+  <!-- ============================================================ -->
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name"      value="$(find usv_sim)/worlds/ocean.world"/>
+    <arg name="gui"             value="$(arg gui)"/>
+    <arg name="paused"          value="$(arg paused)"/>
+    <arg name="use_sim_time"    value="true"/>
+    <arg name="verbose"         value="false"/>
+  </include>
+
+  <!-- ============================================================ -->
+  <!-- 3. Spawn USV 3D model into Gazebo at START position         -->
+  <!-- ============================================================ -->
+  <node name="spawn_usv" pkg="gazebo_ros" type="spawn_model" output="screen"
+        args="-urdf -model usv -param robot_description
+              -x -25 -y -25 -z 0.13 -Y 0.785"
+        respawn="false"/>
+
+  <!-- ============================================================ -->
+  <!-- 4. Robot state publisher (TF tree from URDF joints)          -->
+  <!-- ============================================================ -->
+  <node name="robot_state_publisher" pkg="robot_state_publisher"
+        type="robot_state_publisher">
+    <param name="publish_frequency" value="20.0"/>
+  </node>
+
+  <!-- ============================================================ -->
+  <!-- 5. USV Physics Simulation (Fossen model, publishes /usv/odom) -->
+  <!-- ============================================================ -->
+  <node name="usv_state_publisher" pkg="usv_sim"
+        type="usv_state_publisher.py" output="screen">
+    <param name="dt"       value="$(arg dt)"/>
+    <param name="frame_id" value="world"/>
+  </node>
+
+  <!-- ============================================================ -->
+  <!-- 6. Gazebo model updater (syncs Python physics → Gazebo visual)-->
+  <!-- ============================================================ -->
+  <node name="gazebo_usv_updater" pkg="usv_sim"
+        type="gazebo_usv_updater.py" output="screen"/>
+
+  <!-- ============================================================ -->
+  <!-- 7. Trajectory publisher (runs A* internally)                 -->
+  <!-- ============================================================ -->
+  <node name="trajectory_publisher" pkg="usv_sim"
+        type="trajectory_publisher.py" output="screen">
+    <param name="speed" value="$(arg speed)"/>
+    <param name="dt"    value="$(arg dt)"/>
+  </node>
+
+  <!-- ============================================================ -->
+  <!-- 8. Controller node                                            -->
+  <!-- ============================================================ -->
+  <node name="usv_controller" pkg="usv_sim"
+        type="usv_controller_node.py" output="screen">
+    <param name="algorithm" value="$(arg algorithm)"/>
+    <param name="dt"        value="$(arg dt)"/>
+  </node>
+
+  <!-- ============================================================ -->
+  <!-- 8b. Dynamic Obstacle Manager (moving ships)                  -->
+  <!-- ============================================================ -->
+  <node name="obstacle_manager" pkg="usv_sim"
+        type="obstacle_manager.py" output="screen">
+    <param name="dt" value="0.1"/>
+  </node>
+
+  <!-- ============================================================ -->
+  <!-- 9. RViz                                                       -->
+  <!-- ============================================================ -->
+  <node name="rviz" pkg="rviz" type="rviz" output="screen"
+        args="-d $(find usv_sim)/rviz/usv_display.rviz"
+        if="$(eval arg('gui') and arg('rviz'))"/>
+
+</launch>

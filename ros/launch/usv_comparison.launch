@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<!--
+  Comparison launch: shows all 4 controller trajectories simultaneously in RViz.
+  Does NOT start Gazebo — runs pure Python simulation, displays in RViz only.
+
+  Usage:
+    roslaunch usv_sim usv_comparison.launch            # all algorithms
+    roslaunch usv_sim usv_comparison.launch skip_mpc:=true   # skip slow MPC
+-->
+<launch>
+  <arg name="skip_mpc"  default="false"/>
+  <arg name="skip_mppi" default="false"/>
+
+  <!-- Comparison simulation node -->
+  <node name="comparison_publisher" pkg="usv_sim"
+        type="comparison_publisher.py" output="screen">
+    <param name="skip_mpc"  value="$(arg skip_mpc)"/>
+    <param name="skip_mppi" value="$(arg skip_mppi)"/>
+  </node>
+
+  <!-- RViz with comparison config -->
+  <node name="rviz" pkg="rviz" type="rviz" output="screen"
+        args="-d $(find usv_sim)/rviz/comparison_display.rviz"/>
+</launch>

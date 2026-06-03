@@ -1,0 +1,126 @@
+<?xml version="1.0"?>
+<!--
+  Slalom Mission Launch
+  5 islands forcing an S-curve path with two heading changes.
+
+  Island A (-24,  4) r=7   large left anchor
+  Island B (-10,  0) r=5   medium centre  — gate 1
+  Island C (-12, 20) r=3   small top
+  Island D (  4, 12) r=6   medium upper-right — gate 2
+  Island E ( 14, -6) r=8   large lower-right anchor
+
+  Start : (-20, -22)   heading: ~60°
+  Goal  : (  0,  26)
+
+  Usage:
+    roslaunch usv_sim usv_slalom.launch
+    roslaunch usv_sim usv_slalom.launch algorithm:=pid
+    roslaunch usv_sim usv_slalom.launch algorithm:=lqr
+    roslaunch usv_sim usv_slalom.launch algorithm:=mpc
+    roslaunch usv_sim usv_slalom.launch algorithm:=mppi
+    roslaunch usv_sim usv_slalom.launch gui:=false        (headless)
+-->
+<launch>
+
+  <arg name="algorithm" default="mppi"  doc="pid|lqr|mpc|mppi"/>
+  <arg name="speed"     default="0.5"/>
+  <arg name="dt"        default="0.05"/>
+  <arg name="gui"       default="true"/>
+  <arg name="rviz"      default="true"/>
+  <arg name="paused"    default="false"/>
+
+  <!-- ============================================================ -->
+  <!-- Robot description (WAM-V mesh)                               -->
+  <!-- ============================================================ -->
+  <param name="robot_description"
+    command="$(find xacro)/xacro $(find usv_sim)/urdf/usv_wamv.xacro"/>
+
+  <!-- Gazebo plugin / model / resource paths -->
+  <env name="GAZEBO_MODEL_PATH"
+       value="$(find wave_gazebo)/world_models:$(find wamv_description)/models:$(find usv_sim)/models:$(optenv GAZEBO_MODEL_PATH)"/>
+  <env name="GAZEBO_RESOURCE_PATH"
+       value="$(find wave_gazebo):$(find usv_sim):$(optenv GAZEBO_RESOURCE_PATH)"/>
+  <env name="GAZEBO_PLUGIN_PATH"
+       value="$(find wave_gazebo_plugins)/../../../devel/lib:$(optenv GAZEBO_PLUGIN_PATH)"/>
+
+  <!-- ============================================================ -->
+  <!-- 1. Gazebo — slalom world                                      -->
+  <!-- ============================================================ -->
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name"    value="$(find usv_sim)/worlds/ocean_slalom.world"/>
+    <arg name="gui"           value="$(arg gui)"/>
+    <arg name="paused"        value="$(arg paused)"/>
+    <arg name="use_sim_time"  value="true"/>
+    <arg name="verbose"       value="false"/>
+  </include>
+
+  <!-- ============================================================ -->
+  <!-- 2. Spawn WAM-V at slalom start position (-20, -22, yaw≈60°)  -->
+  <!-- ============================================================ -->
+  <node name="spawn_usv" pkg="gazebo_ros" type="spawn_model"
+        output="screen" respawn="false"
+        args="-urdf -model usv -param robot_description
+              -x -20 -y -22 -z 0.13 -Y 1.047"/>
+  <!--  1.047 rad ≈ 60°  (direction toward goal (0,26))  -->
+
+  <!-- ============================================================ -->
+  <!-- 3. Robot state publisher (TF from URDF joint tree)           -->
+  <!-- ============================================================ -->
+  <node name="robot_state_publisher" pkg="robot_state_publisher"
+        type="robot_state_publisher">
+    <param name="publish_frequency" value="20.0"/>
+  </node>
+
+  <!-- ============================================================ -->
+  <!-- 4. USV physics — Fossen model, publishes /usv/odom           -->
+  <!-- ============================================================ -->
+  <node name="usv_state_publisher" pkg="usv_sim"
+        type="usv_state_publisher.py" output="screen">
+    <param name="dt"       value="$(arg dt)"/>
+    <param name="frame_id" value="world"/>
+    <param name="mission"  value="slalom"/>
+  </node>
+
+  <!-- ============================================================ -->
+  <!-- 5. Gazebo model sync (teleports visual to match physics)      -->
+  <!-- ============================================================ -->
+  <node name="gazebo_usv_updater" pkg="usv_sim"
+        type="gazebo_usv_updater.py" output="screen"/>
+
+  <!-- ============================================================ -->
+  <!-- 6. Trajectory publisher — A* slalom path                     -->
+  <!-- ============================================================ -->
+  <node name="trajectory_publisher" pkg="usv_sim"
+        type="trajectory_publisher.py" output="screen">
+    <param name="speed"   value="$(arg speed)"/>
+    <param name="dt"      value="$(arg dt)"/>
+    <param name="mission" value="slalom"/>
+  </node>
+
+  <!-- ============================================================ -->
+  <!-- 7. Controller node                                            -->
+  <!-- ============================================================ -->
+  <node name="usv_controller" pkg="usv_sim"
+        type="usv_controller_node.py" output="screen">
+    <param name="algorithm" value="$(arg algorithm)"/>
+    <param name="dt"        value="$(arg dt)"/>
+    <param name="mission"   value="slalom"/>
+  </node>
+
+  <!-- ============================================================ -->
+  <!-- 8. Dynamic obstacle manager (2 patrol ships)                 -->
+  <!-- ============================================================ -->
+  <node name="obstacle_manager" pkg="usv_sim"
+        type="obstacle_manager.py" output="screen">
+    <param name="dt"      value="0.1"/>
+    <param name="mission" value="slalom"/>
+  </node>
+
+  <!-- ============================================================ -->
+  <!-- 9. RViz                                                       -->
+  <!-- ============================================================ -->
+  <node name="rviz" pkg="rviz" type="rviz" output="screen"
+        args="-d $(find usv_sim)/rviz/usv_display.rviz"
+        if="$(eval arg('gui') and arg('rviz'))"/>
+
+</launch>

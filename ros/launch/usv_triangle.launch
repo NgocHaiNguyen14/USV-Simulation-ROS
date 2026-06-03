@@ -1,0 +1,95 @@
+<?xml version="1.0"?>
+<!--
+  Triangle Mission Launch
+  3 islands at triangle vertices A(-18,-18), B(22,-14), C(2,24)
+  Goal = midpoint of B and C = (12, 5)
+  Start = (-28, -28)
+
+  Usage:
+    roslaunch usv_sim usv_triangle.launch
+    roslaunch usv_sim usv_triangle.launch algorithm:=pid
+    roslaunch usv_sim usv_triangle.launch algorithm:=lqr
+    roslaunch usv_sim usv_triangle.launch algorithm:=mpc
+    roslaunch usv_sim usv_triangle.launch algorithm:=mppi
+-->
+<launch>
+
+  <arg name="algorithm" default="mppi" doc="pid|lqr|mpc|mppi"/>
+  <arg name="speed"     default="0.5"/>
+  <arg name="dt"        default="0.05"/>
+  <arg name="gui"       default="true"/>
+  <arg name="rviz"      default="true"/>
+
+  <!-- WAM-V robot model -->
+  <param name="robot_description"
+    command="$(find xacro)/xacro $(find usv_sim)/urdf/usv_wamv.xacro"/>
+
+  <!-- Gazebo model + resource paths (wave plugin + WAM-V meshes) -->
+  <env name="GAZEBO_MODEL_PATH"
+       value="$(find wave_gazebo)/world_models:$(find wamv_description)/models:$(find usv_sim)/models:$(optenv GAZEBO_MODEL_PATH)"/>
+  <env name="GAZEBO_RESOURCE_PATH"
+       value="$(find wave_gazebo):$(find usv_sim):$(optenv GAZEBO_RESOURCE_PATH)"/>
+  <env name="GAZEBO_PLUGIN_PATH"
+       value="$(find wave_gazebo_plugins)/../../../devel/lib:$(optenv GAZEBO_PLUGIN_PATH)"/>
+
+  <!-- Gazebo with triangle world -->
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name"   value="$(find usv_sim)/worlds/ocean_triangle.world"/>
+    <arg name="gui"          value="$(arg gui)"/>
+    <arg name="paused"       value="false"/>
+    <arg name="use_sim_time" value="true"/>
+    <arg name="verbose"      value="false"/>
+  </include>
+
+  <!-- Spawn WAM-V at start position -->
+  <node name="spawn_usv" pkg="gazebo_ros" type="spawn_model" output="screen"
+        args="-urdf -model usv -param robot_description
+              -x -28 -y -28 -z 0.13 -Y 0.785"
+        respawn="false"/>
+
+  <!-- Robot state publisher -->
+  <node name="robot_state_publisher" pkg="robot_state_publisher"
+        type="robot_state_publisher">
+    <param name="publish_frequency" value="20.0"/>
+  </node>
+
+  <!-- USV physics (uses triangle mission planner) -->
+  <node name="usv_state_publisher" pkg="usv_sim"
+        type="usv_state_publisher.py" output="screen">
+    <param name="dt"        value="$(arg dt)"/>
+    <param name="frame_id"  value="world"/>
+    <param name="mission"   value="triangle"/>
+  </node>
+
+  <!-- Gazebo model sync -->
+  <node name="gazebo_usv_updater" pkg="usv_sim"
+        type="gazebo_usv_updater.py" output="screen"/>
+
+  <!-- Trajectory publisher (triangle mission) -->
+  <node name="trajectory_publisher" pkg="usv_sim"
+        type="trajectory_publisher.py" output="screen">
+    <param name="speed"   value="$(arg speed)"/>
+    <param name="dt"      value="$(arg dt)"/>
+    <param name="mission" value="triangle"/>
+  </node>
+
+  <!-- Controller -->
+  <node name="usv_controller" pkg="usv_sim"
+        type="usv_controller_node.py" output="screen">
+    <param name="algorithm" value="$(arg algorithm)"/>
+    <param name="dt"        value="$(arg dt)"/>
+    <param name="mission"   value="triangle"/>
+  </node>
+
+  <!-- Obstacle manager -->
+  <node name="obstacle_manager" pkg="usv_sim"
+        type="obstacle_manager.py" output="screen">
+    <param name="dt" value="0.1"/>
+  </node>
+
+  <!-- RViz -->
+  <node name="rviz" pkg="rviz" type="rviz" output="screen"
+        args="-d $(find usv_sim)/rviz/usv_display.rviz"
+        if="$(eval arg('gui') and arg('rviz'))"/>
+
+</launch>

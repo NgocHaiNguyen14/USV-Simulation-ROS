@@ -1,0 +1,177 @@
+<?xml version="1.0"?>
+<!--
+  USV Twin-Propeller Robot Model (URDF/XACRO)
+  Hull: 1.2m x 0.5m x 0.3m box  (simplified geometry)
+  Thrusters: two cylinders at the stern, port and starboard
+-->
+<robot name="usv" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ================================================================ -->
+  <!-- Properties (change these to rescale the vessel)                  -->
+  <!-- ================================================================ -->
+  <xacro:property name="hull_length" value="1.2"/>
+  <xacro:property name="hull_width"  value="0.5"/>
+  <xacro:property name="hull_height" value="0.25"/>
+  <xacro:property name="hull_mass"   value="23.8"/>
+
+  <xacro:property name="thruster_radius" value="0.06"/>
+  <xacro:property name="thruster_length" value="0.18"/>
+  <xacro:property name="thruster_mass"   value="0.5"/>
+
+  <!-- Thruster lateral offset from centreline (m) -->
+  <xacro:property name="thruster_y"  value="0.22"/>
+  <!-- Thruster longitudinal position (stern) -->
+  <xacro:property name="thruster_x"  value="-0.52"/>
+
+  <!-- ================================================================ -->
+  <!-- Materials                                                         -->
+  <!-- ================================================================ -->
+  <material name="white">
+    <color rgba="0.95 0.95 0.95 1.0"/>
+  </material>
+  <material name="dark_grey">
+    <color rgba="0.2 0.2 0.2 1.0"/>
+  </material>
+  <material name="orange">
+    <color rgba="1.0 0.5 0.0 1.0"/>
+  </material>
+  <material name="blue">
+    <color rgba="0.1 0.4 0.8 1.0"/>
+  </material>
+
+  <!-- ================================================================ -->
+  <!-- Base link — USV hull                                              -->
+  <!-- ================================================================ -->
+  <link name="base_link">
+    <inertial>
+      <mass value="${hull_mass}"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <!-- Box inertia: Ixx=m(h²+d²)/12, Iyy=m(l²+d²)/12, Izz=m(l²+w²)/12 -->
+      <inertia
+        ixx="${hull_mass*(hull_height**2 + hull_width**2)/12.0}"
+        iyy="${hull_mass*(hull_length**2 + hull_height**2)/12.0}"
+        izz="${hull_mass*(hull_length**2 + hull_width**2)/12.0}"
+        ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+
+    <!-- Main hull (box) -->
+    <visual name="hull_visual">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${hull_length} ${hull_width} ${hull_height}"/>
+      </geometry>
+      <material name="white"/>
+    </visual>
+
+    <!-- Waterline stripe (thin flat box on the hull side) -->
+    <visual name="stripe_visual">
+      <origin xyz="0 0 -0.05" rpy="0 0 0"/>
+      <geometry>
+        <box size="${hull_length} ${hull_width+0.01} 0.04"/>
+      </geometry>
+      <material name="blue"/>
+    </visual>
+
+    <!-- Bow marker (orange cone approximated as small box) -->
+    <visual name="bow_visual">
+      <origin xyz="${hull_length/2 - 0.05} 0 0.05" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.08 0.08 0.12"/>
+      </geometry>
+      <material name="orange"/>
+    </visual>
+
+    <!-- Collision shape (slightly simplified) -->
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${hull_length} ${hull_width} ${hull_height}"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- ================================================================ -->
+  <!-- Thruster macro (reused for port and starboard)                   -->
+  <!-- ================================================================ -->
+  <xacro:macro name="thruster" params="prefix y_offset">
+
+    <link name="${prefix}_thruster_link">
+      <inertial>
+        <mass value="${thruster_mass}"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <inertia ixx="0.001" iyy="0.001" izz="0.001"
+                 ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <geometry>
+          <cylinder radius="${thruster_radius}" length="${thruster_length}"/>
+        </geometry>
+        <material name="dark_grey"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <geometry>
+          <cylinder radius="${thruster_radius}" length="${thruster_length}"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <joint name="${prefix}_thruster_joint" type="fixed">
+      <parent link="base_link"/>
+      <child  link="${prefix}_thruster_link"/>
+      <origin xyz="${thruster_x} ${y_offset} ${-hull_height/2 + 0.03}"
+              rpy="0 0 0"/>
+    </joint>
+
+    <!-- Gazebo visual colour -->
+    <gazebo reference="${prefix}_thruster_link">
+      <material>Gazebo/DarkGrey</material>
+    </gazebo>
+
+  </xacro:macro>
+
+  <!-- Instantiate port (left) and starboard (right) thrusters -->
+  <xacro:thruster prefix="port"  y_offset="${thruster_y}"/>
+  <xacro:thruster prefix="stbd"  y_offset="${-thruster_y}"/>
+
+  <!-- ================================================================ -->
+  <!-- Gazebo — hull properties                                          -->
+  <!-- ================================================================ -->
+  <gazebo reference="base_link">
+    <material>Gazebo/White</material>
+    <mu1>0.1</mu1>
+    <mu2>0.1</mu2>
+    <!-- Small linear damping to simulate water drag -->
+    <linearDamping>2.0</linearDamping>
+    <angularDamping>1.5</angularDamping>
+  </gazebo>
+
+  <!-- ================================================================ -->
+  <!-- Gazebo plugin: publish /usv/odom via ground-truth pose           -->
+  <!-- ================================================================ -->
+  <gazebo>
+    <plugin name="gazebo_ros_p3d" filename="libgazebo_ros_p3d.so">
+      <robotNamespace>/usv</robotNamespace>
+      <bodyName>base_link</bodyName>
+      <topicName>odom</topicName>
+      <frameName>world</frameName>
+      <updateRate>20.0</updateRate>
+      <gaussianNoise>0.001</gaussianNoise>
+    </plugin>
+  </gazebo>
+
+  <!-- ================================================================ -->
+  <!-- Gazebo plugin: surface dynamics (planar motion on water)         -->
+  <!-- ================================================================ -->
+  <gazebo>
+    <plugin name="planar_move" filename="libgazebo_ros_planar_move.so">
+      <robotNamespace>/usv</robotNamespace>
+      <topicName>cmd_vel</topicName>
+      <odometryTopic>odom_planar</odometryTopic>
+      <odometryFrame>world</odometryFrame>
+      <odometryRate>20.0</odometryRate>
+    </plugin>
+  </gazebo>
+
+</robot>

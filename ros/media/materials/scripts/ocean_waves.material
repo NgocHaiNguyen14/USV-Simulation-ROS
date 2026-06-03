@@ -1,0 +1,77 @@
+// ocean_waves.material — OGRE material for animated ocean surface
+// Uses custom GLSL vertex/fragment shaders for Gerstner wave displacement
+
+vertex_program OceanWaves_VP glsl
+{
+    source ocean_waves.vert
+
+    default_params
+    {
+        param_named_auto worldViewProj   worldviewproj_matrix
+        param_named_auto time            time_0_x  40.0
+    }
+}
+
+fragment_program OceanWaves_FP glsl
+{
+    source ocean_waves.frag
+
+    default_params
+    {
+        param_named diffuseMap  int 0
+        param_named normalMap   int 1
+    }
+}
+
+material OceanWater
+{
+    technique GLSL
+    {
+        pass
+        {
+            depth_write  on
+            depth_check  on
+            scene_blend  alpha_blend
+            cull_hardware none
+
+            vertex_program_ref   OceanWaves_VP {}
+            fragment_program_ref OceanWaves_FP {}
+
+            texture_unit diffuse
+            {
+                texture       ocean_diffuse.png
+                tex_address_mode  wrap
+                filtering     trilinear
+            }
+
+            texture_unit normals
+            {
+                texture       ocean_normal.png
+                tex_address_mode  wrap
+                filtering     trilinear
+            }
+        }
+    }
+
+    // Fallback: plain scrolling water (no shader support)
+    technique Fallback
+    {
+        pass
+        {
+            scene_blend   alpha_blend
+            depth_write   on
+            ambient       0.04 0.20 0.45 0.90
+            diffuse       0.06 0.32 0.62 0.90
+            specular      0.80 0.85 0.90 1.0 120.0
+            emissive      0.00 0.02 0.06 0.0
+
+            texture_unit
+            {
+                texture       ocean_diffuse.png
+                tex_address_mode  wrap
+                scroll_anim   0.006  0.003
+                filtering     trilinear
+            }
+        }
+    }
+}
