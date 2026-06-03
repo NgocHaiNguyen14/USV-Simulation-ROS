@@ -10,7 +10,6 @@
 >
 > *(GitHub does not play `.mkv` inline — click the link above to download and play locally, or see `resultvid1.mp4` below for an inline preview.)*
 
-https://github.com/user-attachments/assets/resultvid1.mp4
 
 ---
 
