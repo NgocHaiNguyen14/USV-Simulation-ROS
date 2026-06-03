@@ -113,7 +113,7 @@ usv-mmms26/
 
 ### 1 — Clone the repository
 ```bash
-git clone https://github.com/<your-username>/usv-mmms26.git
+git clone https://github.com/NgocHaiNguyen14/USV-Simulation-ROS
 cd usv-mmms26
 ```
 
